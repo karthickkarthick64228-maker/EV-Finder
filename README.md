@@ -1,1 +1,1 @@
-# EV
+An interactive EV Charging Station Finder built using HTML, CSS, JavaScript, and Leaflet.js. It uses real-time GPS location and OpenStreetMap with Overpass API to identify nearby electric vehicle charging stations, supporting two-wheeler and four-wheeler filtering, distance calculation, and interactive map visualization.
