@@ -1,0 +1,909 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EV Charging Station Finder</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f2f5f4;
+            color: #222;
+        }
+
+        header {
+            background: #123c32;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+
+        header h1 {
+            margin-bottom: 8px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input, select {
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            outline: none;
+            min-width: 130px;
+        }
+
+        button {
+            padding: 11px 16px;
+            border: none;
+            background: #168653;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #106b42;
+        }
+
+        .location-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .location-section h3 {
+            margin-bottom: 15px;
+            color: #168653;
+        }
+
+        .location-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        #status {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            color: #168653;
+            font-weight: bold;
+        }
+
+        #map {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            z-index: 1;
+        }
+
+        .results-heading {
+            margin-bottom: 15px;
+        }
+
+        .station {
+            background: white;
+            padding: 18px;
+            border-radius: 9px;
+            margin-bottom: 12px;
+            border-left: 5px solid #168653;
+        }
+
+        .station h3 {
+            color: #168653;
+            margin-bottom: 10px;
+        }
+
+        .station p {
+            margin: 6px 0;
+            line-height: 1.5;
+        }
+
+        .station button {
+            margin-top: 10px;
+        }
+
+        footer {
+            background: #123c32;
+            color: white;
+            text-align: center;
+            padding: 18px;
+            margin-top: 30px;
+        }
+
+        @media(max-width: 600px) {
+            .controls, .location-inputs {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            input, select, button {
+                width: 100%;
+            }
+
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>EV Charging Station Finder ⚡</h1>
+    <p>Find nearby electric vehicle charging stations</p>
+</header>
+
+<div class="container">
+
+    <!-- Location Selection -->
+    <div class="location-section">
+
+        <h3>Select Your Location</h3>
+
+        <div class="location-inputs">
+
+            <input
+                type="number"
+                id="latitude"
+                step="any"
+                placeholder="Enter Latitude">
+
+            <input
+                type="number"
+                id="longitude"
+                step="any"
+                placeholder="Enter Longitude">
+
+            <button onclick="useManualLocation()">
+                Search Location
+            </button>
+
+        </div>
+
+        <button onclick="getCurrentLocation()">
+            📍 Use My Current Location
+        </button>
+
+        <button onclick="loadSampleLocation()">
+            Test Chennai Location
+        </button>
+
+    </div>
+
+    <!-- Search Filters -->
+    <div class="controls">
+
+        <select id="vehicleFilter" onchange="displayStations()">
+
+            <option value="all">All Stations</option>
+
+            <option value="two">Two Wheeler</option>
+
+            <option value="four">Four Wheeler</option>
+
+            <option value="unknown">Unknown Vehicle Type</option>
+
+        </select>
+
+        <select id="radius" onchange="searchStations()">
+
+            <option value="2000">2 KM</option>
+
+            <option value="5000" selected>5 KM</option>
+
+            <option value="10000">10 KM</option>
+
+            <option value="20000">20 KM</option>
+
+        </select>
+
+        <button onclick="searchStations()">
+            Search Charging Stations
+        </button>
+
+    </div>
+
+    <!-- Status -->
+    <div id="status">
+        Select a location to find nearby EV charging stations.
+    </div>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Results -->
+    <h2 class="results-heading">
+        Nearby Charging Stations
+    </h2>
+
+    <div id="results"></div>
+
+</div>
+
+<footer>
+    <p>EV Charging Station Finder | Developed using HTML, CSS, JavaScript and Leaflet.js</p>
+</footer>
+
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// ====================================
+// 1. INITIALIZE MAP
+// ====================================
+
+const map = L.map("map").setView(
+    [13.0827, 80.2707], 12
+);
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution: "&copy; OpenStreetMap contributors"
+    }
+).addTo(map);
+
+
+// ====================================
+// 2. GLOBAL VARIABLES
+// ====================================
+
+let userMarker = null;
+
+let stationMarkers = [];
+
+let userLatitude = null;
+
+let userLongitude = null;
+
+let stations = [];
+
+let watchId = null;
+
+let lastSearchLocation = null;
+
+let lastSearchTime = 0;
+
+let searchController = null;
+
+
+// ====================================
+// 3. DISTANCE CALCULATION
+// ====================================
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+
+    const R = 6371;
+
+    const dLat =
+        (lat2 - lat1) * Math.PI / 180;
+
+    const dLon =
+        (lon2 - lon1) * Math.PI / 180;
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+
+        Math.cos(lat1 * Math.PI / 180) *
+
+        Math.cos(lat2 * Math.PI / 180) *
+
+        Math.sin(dLon / 2) ** 2;
+
+    const c =
+        2 * Math.atan2(
+            Math.sqrt(a),
+            Math.sqrt(1 - a)
+        );
+
+    return R * c;
+}
+
+
+// ====================================
+// 4. VEHICLE CLASSIFICATION
+// ====================================
+
+function classifyStation(tags) {
+
+    const twoWheeler =
+        tags.motorcycle === "yes" ||
+        tags.bicycle === "yes";
+
+    const fourWheeler =
+        tags.motorcar === "yes";
+
+    if (twoWheeler && fourWheeler) {
+        return "Both";
+    }
+
+    if (twoWheeler) {
+        return "Two Wheeler";
+    }
+
+    if (fourWheeler) {
+        return "Four Wheeler";
+    }
+
+    return "Unknown";
+}
+
+
+// ====================================
+// 5. UPDATE USER LOCATION
+// ====================================
+
+function updateUserLocation(lat, lon) {
+
+    userLatitude = lat;
+
+    userLongitude = lon;
+
+    document.getElementById("latitude").value =
+        lat.toFixed(6);
+
+    document.getElementById("longitude").value =
+        lon.toFixed(6);
+
+    if (userMarker) {
+
+        userMarker.setLatLng([lat, lon]);
+
+    } else {
+
+        userMarker = L.marker([lat, lon])
+            .addTo(map)
+            .bindPopup("Your Selected Location");
+
+    }
+
+    map.setView([lat, lon], 14);
+
+}
+
+
+// ====================================
+// 6. REAL-TIME GPS LOCATION
+// ====================================
+
+function getCurrentLocation() {
+
+    if (!navigator.geolocation) {
+
+        document.getElementById("status").innerText =
+            "Geolocation is not supported by your browser.";
+
+        return;
+    }
+
+    document.getElementById("status").innerText =
+        "Detecting your current location...";
+
+    // Prevent multiple GPS watchers
+    if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+    }
+
+    watchId = navigator.geolocation.watchPosition(
+
+        function(position) {
+
+            const lat = position.coords.latitude;
+
+            const lon = position.coords.longitude;
+
+            updateUserLocation(lat, lon);
+
+            document.getElementById("status").innerText =
+                "Your current location detected successfully.";
+
+            const now = Date.now();
+
+            let shouldSearch = !lastSearchLocation;
+
+            if (lastSearchLocation) {
+
+                const moved = calculateDistance(
+                    lastSearchLocation.lat,
+                    lastSearchLocation.lon,
+                    lat,
+                    lon
+                );
+
+                shouldSearch = moved >= 0.3;
+            }
+
+            if (
+                shouldSearch &&
+                now - lastSearchTime >= 15000
+            ) {
+                searchStations();
+            }
+
+        },
+
+        function(error) {
+
+            document.getElementById("status").innerText =
+                "Location error: " + error.message;
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            maximumAge: 10000,
+            timeout: 20000
+        }
+
+    );
+
+}
+
+
+// ====================================
+// 7. MANUAL LOCATION
+// ====================================
+
+function useManualLocation() {
+
+    const lat = Number(
+        document.getElementById("latitude").value
+    );
+
+    const lon = Number(
+        document.getElementById("longitude").value
+    );
+
+    if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        lat < -90 ||
+        lat > 90 ||
+        lon < -180 ||
+        lon > 180
+    ) {
+
+        alert("Please enter valid latitude and longitude.");
+
+        return;
+    }
+
+    // Stop GPS tracking when manual location is selected
+    if (watchId !== null) {
+
+        navigator.geolocation.clearWatch(watchId);
+
+        watchId = null;
+
+    }
+
+    // Cancel old location search
+    if (searchController) {
+        searchController.abort();
+    }
+
+    lastSearchLocation = null;
+
+    updateUserLocation(lat, lon);
+
+    document.getElementById("status").innerText =
+        "Manual location selected successfully.";
+
+    searchStations();
+
+}
+
+
+// ====================================
+// 8. SAMPLE LOCATION - CHENNAI
+// ====================================
+
+function loadSampleLocation() {
+
+    const chennaiLatitude = 13.0827;
+
+    const chennaiLongitude = 80.2707;
+
+    if (watchId !== null) {
+
+        navigator.geolocation.clearWatch(watchId);
+
+        watchId = null;
+
+    }
+
+    if (searchController) {
+        searchController.abort();
+    }
+
+    lastSearchLocation = null;
+
+    updateUserLocation(
+        chennaiLatitude,
+        chennaiLongitude
+    );
+
+    document.getElementById("status").innerText =
+        "Chennai sample location selected.";
+
+    searchStations();
+
+}
+
+
+// ====================================
+// 9. FETCH NEARBY STATIONS
+// ====================================
+
+async function searchStations() {
+
+    if (
+        userLatitude === null ||
+        userLongitude === null
+    ) {
+
+        document.getElementById("status").innerText =
+            "Please select your location first.";
+
+        return;
+    }
+
+    const radius = Number(
+        document.getElementById("radius").value
+    );
+
+    document.getElementById("status").innerText =
+        "Searching nearby charging stations...";
+
+    // Cancel any previous request
+    if (searchController) {
+        searchController.abort();
+    }
+
+    searchController = new AbortController();
+
+    const query = `
+        [out:json][timeout:25];
+
+        (
+            node["amenity"="charging_station"]
+            (around:${radius},${userLatitude},${userLongitude});
+
+            way["amenity"="charging_station"]
+            (around:${radius},${userLatitude},${userLongitude});
+
+            relation["amenity"="charging_station"]
+            (around:${radius},${userLatitude},${userLongitude});
+        );
+
+        out center tags;
+    `;
+
+    try {
+
+        const response = await fetch(
+            "https://overpass-api.de/api/interpreter",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded"
+                },
+
+                body: "data=" + encodeURIComponent(query),
+
+                signal: searchController.signal
+            }
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Unable to retrieve charging station data."
+            );
+
+        }
+
+        const data = await response.json();
+
+        // Process API response
+        stations = data.elements.map(station => {
+
+            const lat =
+                station.lat ?? station.center?.lat;
+
+            const lon =
+                station.lon ?? station.center?.lon;
+
+            if (
+                lat === undefined ||
+                lon === undefined
+            ) {
+                return null;
+            }
+
+            const tags = station.tags || {};
+
+            return {
+
+                name:
+                    tags.name || "Unnamed Charging Station",
+
+                lat: lat,
+
+                lon: lon,
+
+                type: classifyStation(tags),
+
+                distance: calculateDistance(
+                    userLatitude,
+                    userLongitude,
+                    lat,
+                    lon
+                ),
+
+                operator:
+                    tags.operator || "Not specified",
+
+                address:
+                    tags["addr:street"] || "Not specified",
+
+                sockets:
+                    Object.keys(tags)
+                        .filter(key =>
+                            key.startsWith("socket:")
+                        )
+                        .map(key =>
+                            key + ": " + tags[key]
+                        )
+
+            };
+
+        }).filter(Boolean);
+
+        lastSearchLocation = {
+            lat: userLatitude,
+            lon: userLongitude
+        };
+
+        lastSearchTime = Date.now();
+
+        displayStations();
+
+    }
+
+    catch (error) {
+
+        if (error.name === "AbortError") {
+            return;
+        }
+
+        document.getElementById("status").innerText =
+            "Error: " + error.message +
+            " Please try again later.";
+
+    }
+
+}
+
+
+// ====================================
+// 10. DISPLAY STATIONS
+// ====================================
+
+function displayStations() {
+
+    const filter =
+        document.getElementById("vehicleFilter").value;
+
+    const results =
+        document.getElementById("results");
+
+    // Remove old map markers
+    stationMarkers.forEach(marker => {
+
+        map.removeLayer(marker);
+
+    });
+
+    stationMarkers = [];
+
+    results.innerHTML = "";
+
+    let filteredStations = stations.filter(station => {
+
+        if (filter === "all") {
+            return true;
+        }
+
+        if (filter === "two") {
+
+            return (
+                station.type === "Two Wheeler" ||
+                station.type === "Both"
+            );
+
+        }
+
+        if (filter === "four") {
+
+            return (
+                station.type === "Four Wheeler" ||
+                station.type === "Both"
+            );
+
+        }
+
+        if (filter === "unknown") {
+
+            return station.type === "Unknown";
+
+        }
+
+        return true;
+
+    });
+
+    // Sort by nearest station
+    filteredStations.sort(
+        (a, b) => a.distance - b.distance
+    );
+
+    if (filteredStations.length === 0) {
+
+        results.innerHTML =
+            "<p>No matching charging stations found in this radius.</p>";
+
+    }
+
+    filteredStations.forEach(station => {
+
+        // Create map marker
+        const marker = L.marker([
+            station.lat,
+            station.lon
+        ]).addTo(map);
+
+        marker.bindPopup(`
+            <b>${escapeHTML(station.name)}</b><br>
+            Type: ${escapeHTML(station.type)}<br>
+            Distance: ${station.distance.toFixed(2)} KM
+        `);
+
+        stationMarkers.push(marker);
+
+        // Create station card safely
+        const card = document.createElement("div");
+
+        card.className = "station";
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = station.name;
+
+        const type = document.createElement("p");
+
+        type.textContent =
+            "Vehicle Type: " + station.type;
+
+        const distance = document.createElement("p");
+
+        distance.textContent =
+            "Distance: " +
+            station.distance.toFixed(2) + " KM";
+
+        const operator = document.createElement("p");
+
+        operator.textContent =
+            "Operator: " + station.operator;
+
+        const address = document.createElement("p");
+
+        address.textContent =
+            "Address: " + station.address;
+
+        const sockets = document.createElement("p");
+
+        sockets.textContent =
+            "Sockets: " +
+            (station.sockets.join(", ") || "Not specified");
+
+        const button = document.createElement("button");
+
+        button.textContent = "View on Map";
+
+        button.onclick = function() {
+
+            map.setView(
+                [station.lat, station.lon],
+                17
+            );
+
+            marker.openPopup();
+
+        };
+
+        card.appendChild(heading);
+
+        card.appendChild(type);
+
+        card.appendChild(distance);
+
+        card.appendChild(operator);
+
+        card.appendChild(address);
+
+        card.appendChild(sockets);
+
+        card.appendChild(button);
+
+        results.appendChild(card);
+
+    });
+
+    document.getElementById("status").innerText =
+        filteredStations.length +
+        " charging stations found.";
+
+}
+
+
+// ====================================
+// 11. ESCAPE HTML
+// ====================================
+
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, character => ({
+
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+
+    })[character]);
+
+}
+
+</script>
+
+</body>
+</html>
