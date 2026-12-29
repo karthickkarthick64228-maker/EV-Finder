@@ -1,10 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>EV Charging Station Finder</title>
 
     <!-- Leaflet CSS -->
@@ -12,140 +10,698 @@
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
+        :root {
+            --brand-dark: #123c32;
+            --brand: #168653;
+            --brand-hover: #106b42;
+            --live-blue: #2563eb;
+            --fav-amber: #d97706;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --muted: #5b6b66;
+            --bg: #f2f5f4;
+            --card: #ffffff;
+            --border: #d5dfdc;
+            --text: #1f2926;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: Arial, sans-serif;
+            font-family: "Segoe UI", Arial, sans-serif;
         }
 
         body {
-            background: #f2f5f4;
-            color: #222;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         header {
-            background: #123c32;
-            color: white;
+            background: var(--brand-dark);
+            color: #fff;
             text-align: center;
-            padding: 25px;
+            padding: 24px 16px;
         }
 
         header h1 {
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+            font-size: 1.75rem;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
         }
 
         .container {
+            width: 100%;
             max-width: 1200px;
-            margin: auto;
+            margin: 0 auto;
             padding: 20px;
+            flex: 1;
         }
 
-        .controls {
-            background: white;
-            padding: 20px;
+        .panel {
+            background: var(--card);
+            padding: 18px 20px;
             border-radius: 10px;
-            margin-bottom: 15px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .panel-header {
             display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
+            justify-content: space-between;
             align-items: center;
-        }
-
-        input, select {
-            padding: 11px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            outline: none;
-            min-width: 130px;
-        }
-
-        button {
-            padding: 11px 16px;
-            border: none;
-            background: #168653;
-            color: white;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        button:hover {
-            background: #106b42;
-        }
-
-        .location-section {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-        }
-
-        .location-section h3 {
-            margin-bottom: 15px;
-            color: #168653;
-        }
-
-        .location-inputs {
-            display: flex;
             flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 12px;
         }
 
-        #status {
-            background: white;
-            padding: 15px;
-            margin-bottom: 15px;
-            border-radius: 8px;
-            color: #168653;
-            font-weight: bold;
+        .panel h3 {
+            color: var(--brand);
+            font-size: 1.05rem;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .row + .row {
+            margin-top: 10px;
+        }
+
+        input, select, textarea {
+            padding: 10px 12px;
+            border: 1px solid #c6d1ce;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.92rem;
+            background: #fff;
+            color: var(--text);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 2px rgba(22, 134, 83, 0.16);
+        }
+
+        input[type="number"], input[type="text"], select {
+            min-width: 140px;
+        }
+
+        .grow {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            background: var(--brand);
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--brand-hover);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e9efed;
+            color: var(--brand-dark);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #d8e4e0;
+        }
+
+        .btn-blue {
+            background: var(--live-blue);
+        }
+
+        .btn-blue:hover:not(:disabled) {
+            background: #1d4ed8;
+        }
+
+        .btn-amber {
+            background: var(--fav-amber);
+        }
+
+        .btn-amber:hover:not(:disabled) {
+            background: #b45309;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: var(--danger-hover);
+        }
+
+        .btn-sm {
+            padding: 7px 11px;
+            font-size: 0.82rem;
+        }
+
+        .btn-active {
+            outline: 2px solid var(--brand-dark);
+            outline-offset: 1px;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            color: var(--text);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-label input {
+            min-width: auto;
+            width: 16px;
+            height: 16px;
+        }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-pill {
+            background: #eef5f2;
+            color: var(--brand-dark);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .history-row {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .history-chip {
+            background: #f3f7f5;
+            color: var(--brand-dark);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .history-chip:hover:not(:disabled) {
+            background: #e1ece8;
+        }
+
+        .map-wrapper {
+            position: relative;
+            margin-bottom: 20px;
         }
 
         #map {
             width: 100%;
             height: 500px;
             border-radius: 10px;
-            margin-bottom: 25px;
+            border: 1px solid var(--border);
             z-index: 1;
         }
 
-        .results-heading {
-            margin-bottom: 15px;
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 8px;
+            font-size: 0.83rem;
+            color: var(--muted);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
         }
 
         .station {
-            background: white;
-            padding: 18px;
+            background: var(--card);
+            padding: 16px 18px;
             border-radius: 9px;
             margin-bottom: 12px;
-            border-left: 5px solid #168653;
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--brand);
+        }
+
+        .station.source-live {
+            border-left-color: var(--live-blue);
+        }
+
+        .station.is-favorite {
+            border-left-color: var(--fav-amber);
+        }
+
+        .station-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 8px;
         }
 
         .station h3 {
-            color: #168653;
-            margin-bottom: 10px;
+            color: var(--brand-dark);
+            font-size: 1.05rem;
+        }
+
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .badge-db {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-live {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-avail-available {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-avail-busy {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-avail-offline {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-avail-unknown {
+            background: #e5e7eb;
+            color: #374151;
         }
 
         .station p {
-            margin: 6px 0;
-            line-height: 1.5;
+            margin: 4px 0;
+            line-height: 1.45;
+            font-size: 0.92rem;
+            color: #2f3b37;
         }
 
-        .station button {
-            margin-top: 10px;
+        .station-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .empty-state {
+            background: var(--card);
+            border: 1px dashed var(--border);
+            border-radius: 9px;
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        /* Leaflet custom markers */
+        .pin-marker {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .pin-user {
+            background: #111827;
+            width: 18px;
+            height: 18px;
+            box-shadow: 0 0 0 5px rgba(17, 24, 39, 0.2), 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .pin-db {
+            background: var(--brand);
+        }
+
+        .pin-live {
+            background: var(--live-blue);
+        }
+
+        .pin-fav {
+            background: var(--fav-amber);
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+        }
+
+        .modal-backdrop[hidden] {
+            display: none;
+        }
+
+        .modal {
+            background: var(--card);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 540px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 22px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.2rem;
+            color: var(--brand-dark);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-field label {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--brand-dark);
+        }
+
+        .form-field textarea {
+            resize: vertical;
+            min-height: 68px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .file-input-hidden {
+            display: none;
         }
 
         footer {
-            background: #123c32;
-            color: white;
+            background: var(--brand-dark);
+            color: #fff;
             text-align: center;
-            padding: 18px;
-            margin-top: 30px;
+            padding: 16px;
+            margin-top: 24px;
+            font-size: 0.88rem;
         }
 
-        @media(max-width: 600px) {
-            .controls, .location-inputs {
+        /* Login / Auth Screen */
+        .auth-hidden {
+            display: none !important;
+        }
+
+        #authScreen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(160deg, var(--brand-dark) 0%, #1a5446 55%, var(--bg) 55%);
+        }
+
+        .auth-card {
+            background: var(--card);
+            width: 100%;
+            max-width: 420px;
+            padding: 30px 26px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 18px 40px rgba(18, 60, 50, 0.16);
+        }
+
+        .auth-brand {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .auth-brand h1 {
+            color: var(--brand-dark);
+            font-size: 1.45rem;
+            margin-bottom: 6px;
+        }
+
+        .auth-brand p {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        .auth-tab {
+            background: transparent;
+            color: var(--muted);
+            padding: 9px 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .auth-tab:hover:not(:disabled) {
+            background: #e3ebe8;
+            color: var(--brand-dark);
+        }
+
+        .auth-tab.active {
+            background: var(--card);
+            color: var(--brand-dark);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .auth-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .auth-field label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--brand-dark);
+        }
+
+        .auth-field input {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .password-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-wrap input {
+            padding-right: 68px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 6px;
+            background: transparent;
+            color: var(--muted);
+            padding: 6px 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .password-toggle:hover:not(:disabled) {
+            background: var(--bg);
+            color: var(--brand-dark);
+        }
+
+        .auth-submit {
+            width: 100%;
+            padding: 12px;
+            font-size: 0.95rem;
+            margin-top: 4px;
+        }
+
+        .auth-message {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 7px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .auth-message.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .auth-message.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .auth-message.warn {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .auth-links {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .auth-link-btn {
+            background: transparent;
+            color: var(--brand);
+            padding: 4px 2px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .auth-link-btn:hover:not(:disabled) {
+            background: transparent;
+            text-decoration: underline;
+        }
+
+        .user-bar {
+            margin-top: 12px;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+        }
+
+        .user-bar button {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+            border-radius: 999px;
+        }
+
+        .user-bar button:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.32);
+        }
+
+        @media (max-width: 640px) {
+            .row {
                 flex-direction: column;
                 align-items: stretch;
             }
@@ -154,8 +710,16 @@
                 width: 100%;
             }
 
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
             #map {
-                height: 400px;
+                height: 380px;
+            }
+
+            .station-top {
+                flex-direction: column;
             }
         }
     </style>
@@ -163,746 +727,1764 @@
 
 <body>
 
+<!-- Login / Sign Up Screen -->
+<section id="authScreen" aria-label="Authentication">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <h1>EV Charging Station Finder</h1>
+            <p>Sign in with your email and password to continue</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+            <button id="tabSignIn" class="auth-tab active" type="button" role="tab" aria-selected="true">Sign In</button>
+            <button id="tabSignUp" class="auth-tab" type="button" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <form id="authForm" novalidate>
+            <div class="auth-field auth-hidden" id="authUsernameField">
+                <label for="authUsername">Username</label>
+                <input type="text" id="authUsername" autocomplete="username" placeholder="Enter your username">
+            </div>
+
+            <div class="auth-field">
+                <label for="authEmail">Email Address</label>
+                <input type="email" id="authEmail" required autocomplete="email" placeholder="you@example.com">
+            </div>
+
+            <div class="auth-field">
+                <label for="authPassword">Password</label>
+                <div class="password-wrap">
+                    <input type="password" id="authPassword" required autocomplete="current-password" placeholder="Enter your password" minlength="6">
+                    <button id="togglePasswordBtn" class="password-toggle" type="button" aria-label="Show password">Show</button>
+                </div>
+            </div>
+
+            <button id="authSubmitBtn" class="auth-submit" type="submit">Sign In</button>
+        </form>
+
+        <div id="authMessage" class="auth-message auth-hidden" role="alert"></div>
+
+        <div class="auth-links">
+            <button id="forgotPasswordBtn" class="auth-link-btn" type="button">Forgot password?</button>
+            <button id="guestAccessBtn" class="auth-link-btn auth-hidden" type="button">Continue without login</button>
+        </div>
+    </div>
+</section>
+
+<div id="appShell" class="auth-hidden">
+
 <header>
-    <h1>EV Charging Station Finder ⚡</h1>
-    <p>Find nearby electric vehicle charging stations</p>
+    <h1>EV Charging Station Finder</h1>
+    <p>Leaflet map with local IndexedDB database, favorites, custom stations, and live OpenStreetMap lookup</p>
+    <div id="userBar" class="user-bar auth-hidden">
+        <span id="userEmailLabel"></span>
+        <button id="logoutBtn" type="button">Sign Out</button>
+    </div>
 </header>
 
 <div class="container">
 
     <!-- Location Selection -->
-    <div class="location-section">
-
-        <h3>Select Your Location</h3>
-
-        <div class="location-inputs">
-
-            <input
-                type="number"
-                id="latitude"
-                step="any"
-                placeholder="Enter Latitude">
-
-            <input
-                type="number"
-                id="longitude"
-                step="any"
-                placeholder="Enter Longitude">
-
-            <button onclick="useManualLocation()">
-                Search Location
-            </button>
-
+    <section class="panel">
+        <div class="panel-header">
+            <h3>1. Select Your Location</h3>
+            <span class="hint" id="gpsStatusLabel">GPS: Off</span>
         </div>
 
-        <button onclick="getCurrentLocation()">
-            📍 Use My Current Location
-        </button>
+        <div class="row">
+            <input type="number" id="latitude" step="any" placeholder="Latitude (-90 to 90)">
+            <input type="number" id="longitude" step="any" placeholder="Longitude (-180 to 180)">
+            <button id="manualLocationBtn" type="button">Search Location</button>
+            <button id="pickOnMapBtn" class="btn-secondary" type="button">Pick on Map</button>
+        </div>
 
-        <button onclick="loadSampleLocation()">
-            Test Chennai Location
-        </button>
+        <div class="row">
+            <button id="currentLocationBtn" type="button">Use My Current Location</button>
+            <button id="stopGpsBtn" class="btn-secondary" type="button" hidden>Stop GPS</button>
+            <button id="recenterBtn" class="btn-secondary" type="button" hidden>Recenter Map</button>
+            <button id="sampleLocationBtn" class="btn-blue" type="button">Test Chennai Location</button>
+        </div>
 
+        <div class="history-row" id="historyRow" hidden>
+            <span>Recent searches:</span>
+            <div class="row" id="historyChips"></div>
+        </div>
+    </section>
+
+    <!-- Search & Filter Controls -->
+    <section class="panel">
+        <div class="panel-header">
+            <h3>2. Search &amp; Filter</h3>
+        </div>
+
+        <div class="row">
+            <select id="vehicleFilter" title="Filter by vehicle type">
+                <option value="all">All Vehicle Types</option>
+                <option value="two">Two Wheeler</option>
+                <option value="four">Four Wheeler</option>
+                <option value="both">Both (Two &amp; Four)</option>
+                <option value="unknown">Unknown Vehicle Type</option>
+            </select>
+
+            <select id="radius" title="Search radius">
+                <option value="2000">2 KM</option>
+                <option value="5000" selected>5 KM</option>
+                <option value="10000">10 KM</option>
+                <option value="20000">20 KM</option>
+                <option value="0">All Saved (No Limit)</option>
+            </select>
+
+            <input type="text" id="textSearch" class="grow" placeholder="Filter by name, operator, address, socket...">
+
+            <label class="checkbox-label">
+                <input type="checkbox" id="favoritesOnly">
+                Favorites only
+            </label>
+
+            <button id="searchBtn" type="button">Search Stations</button>
+        </div>
+    </section>
+
+    <!-- Leaflet Map -->
+    <div class="map-wrapper">
+        <div id="map"></div>
+        <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#111827"></span>Your Location</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#168653"></span>Saved in Database</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Live Overpass Result</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#d97706"></span>Favorite Station</span>
+        </div>
     </div>
-
-    <!-- Search Filters -->
-    <div class="controls">
-
-        <select id="vehicleFilter" onchange="displayStations()">
-
-            <option value="all">All Stations</option>
-
-            <option value="two">Two Wheeler</option>
-
-            <option value="four">Four Wheeler</option>
-
-            <option value="unknown">Unknown Vehicle Type</option>
-
-        </select>
-
-        <select id="radius" onchange="searchStations()">
-
-            <option value="2000">2 KM</option>
-
-            <option value="5000" selected>5 KM</option>
-
-            <option value="10000">10 KM</option>
-
-            <option value="20000">20 KM</option>
-
-        </select>
-
-        <button onclick="searchStations()">
-            Search Charging Stations
-        </button>
-
-    </div>
-
-    <!-- Status -->
-    <div id="status">
-        Select a location to find nearby EV charging stations.
-    </div>
-
-    <!-- Map -->
-    <div id="map"></div>
 
     <!-- Results -->
-    <h2 class="results-heading">
-        Nearby Charging Stations
-    </h2>
+    <div class="results-header">
+        <h2 id="resultsHeading">Charging Stations</h2>
+        <span class="hint" id="resultsMeta"></span>
+    </div>
 
     <div id="results"></div>
 
 </div>
 
+<!-- Add / Edit Station Modal -->
+<div class="modal-backdrop" id="stationModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+            <h2 id="modalTitle">Add Charging Station</h2>
+            <button id="closeModalBtn" class="btn-secondary btn-sm" type="button">Close</button>
+        </div>
+
+        <form id="stationForm">
+            <input type="hidden" id="formStationId">
+            <div class="form-grid">
+                <div class="form-field full">
+                    <label for="formName">Station Name *</label>
+                    <input type="text" id="formName" required placeholder="e.g., Anna Nagar Fast Charger">
+                </div>
+
+                <div class="form-field">
+                    <label for="formLat">Latitude *</label>
+                    <input type="number" id="formLat" step="any" required placeholder="13.0827">
+                </div>
+
+                <div class="form-field">
+                    <label for="formLon">Longitude *</label>
+                    <input type="number" id="formLon" step="any" required placeholder="80.2707">
+                </div>
+
+                <div class="form-field full">
+                    <button id="useMapCenterBtn" class="btn-secondary btn-sm" type="button">Use Current Map Center Coordinates</button>
+                </div>
+
+                <div class="form-field">
+                    <label for="formType">Vehicle Type</label>
+                    <select id="formType">
+                        <option value="Four Wheeler">Four Wheeler</option>
+                        <option value="Two Wheeler">Two Wheeler</option>
+                        <option value="Both">Both</option>
+                        <option value="Unknown">Unknown</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="formAvailability">Availability</label>
+                    <select id="formAvailability">
+                        <option value="Available">Available</option>
+                        <option value="Busy">Busy</option>
+                        <option value="Offline">Offline</option>
+                        <option value="Unknown">Unknown</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="formOperator">Operator</label>
+                    <input type="text" id="formOperator" placeholder="e.g., Tata Power, Ather">
+                </div>
+
+                <div class="form-field">
+                    <label for="formAddress">Address</label>
+                    <input type="text" id="formAddress" placeholder="Street, area, city">
+                </div>
+
+                <div class="form-field full">
+                    <label for="formSockets">Sockets (comma-separated)</label>
+                    <input type="text" id="formSockets" placeholder="e.g., CCS2: 2, Type 2: 1">
+                </div>
+
+                <div class="form-field full">
+                    <label for="formNotes">Notes</label>
+                    <textarea id="formNotes" placeholder="Pricing, parking info, opening hours..."></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="cancelModalBtn" class="btn-secondary" type="button">Cancel</button>
+                <button id="saveModalBtn" type="submit">Save to Database</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <footer>
-    <p>EV Charging Station Finder | Developed using HTML, CSS, JavaScript and Leaflet.js</p>
+    <p>EV Charging Station Finder | Leaflet.js + OpenStreetMap + IndexedDB</p>
 </footer>
+
+</div>
 
 <!-- Leaflet JavaScript -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
+"use strict";
 
 // ====================================
-// 1. INITIALIZE MAP
+// 1. CONFIGURATION
 // ====================================
 
-const map = L.map("map").setView(
-    [13.0827, 80.2707], 12
-);
-
-L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {
-        attribution: "&copy; OpenStreetMap contributors"
-    }
-).addTo(map);
-
-
-// ====================================
-// 2. GLOBAL VARIABLES
-// ====================================
-
-let userMarker = null;
-
-let stationMarkers = [];
-
-let userLatitude = null;
-
-let userLongitude = null;
-
-let stations = [];
-
-let watchId = null;
-
-let lastSearchLocation = null;
-
-let lastSearchTime = 0;
-
-let searchController = null;
-
+const APP_CONFIG = {
+    dbName: "ev_station_finder_db",
+    dbVersion: 1,
+    defaultCenter: [13.0827, 80.2707],
+    defaultZoom: 12,
+    overpassEndpoint: "https://overpass-api.de/api/interpreter",
+    gpsMinMoveKm: 0.3,
+    gpsMinIntervalMs: 15000,
+    maxSearchHistory: 6,
+    // Optional future backend integration (do NOT embed DB secrets here):
+    // mode: "rest", apiBaseUrl: "http://localhost:3000/api"
+    mode: "indexeddb",
+    apiBaseUrl: ""
+};
 
 // ====================================
-// 3. DISTANCE CALCULATION
+// 2. INITIALIZE LEAFLET MAP
 // ====================================
 
-function calculateDistance(lat1, lon1, lat2, lon2) {
+const map = L.map("map").setView(APP_CONFIG.defaultCenter, APP_CONFIG.defaultZoom);
 
-    const R = 6371;
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 19
+}).addTo(map);
 
-    const dLat =
-        (lat2 - lat1) * Math.PI / 180;
-
-    const dLon =
-        (lon2 - lon1) * Math.PI / 180;
-
-    const a =
-        Math.sin(dLat / 2) ** 2 +
-
-        Math.cos(lat1 * Math.PI / 180) *
-
-        Math.cos(lat2 * Math.PI / 180) *
-
-        Math.sin(dLon / 2) ** 2;
-
-    const c =
-        2 * Math.atan2(
-            Math.sqrt(a),
-            Math.sqrt(1 - a)
-        );
-
-    return R * c;
+function createPinIcon(className) {
+    return L.divIcon({
+        className: "",
+        html: `<div class="pin-marker ${className}"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -10]
+    });
 }
 
+const ICONS = {
+    user: createPinIcon("pin-user"),
+    db: createPinIcon("pin-db"),
+    live: createPinIcon("pin-live"),
+    fav: createPinIcon("pin-fav")
+};
 
 // ====================================
-// 4. VEHICLE CLASSIFICATION
+// 3. DATABASE LAYER (INDEXEDDB + FALLBACK)
 // ====================================
 
-function classifyStation(tags) {
+const Database = {
+    db: null,
+    engine: "memory",
+    memory: {
+        stations: new Map(),
+        favorites: new Set(),
+        history: []
+    },
 
-    const twoWheeler =
-        tags.motorcycle === "yes" ||
-        tags.bicycle === "yes";
-
-    const fourWheeler =
-        tags.motorcar === "yes";
-
-    if (twoWheeler && fourWheeler) {
-        return "Both";
-    }
-
-    if (twoWheeler) {
-        return "Two Wheeler";
-    }
-
-    if (fourWheeler) {
-        return "Four Wheeler";
-    }
-
-    return "Unknown";
-}
-
-
-// ====================================
-// 5. UPDATE USER LOCATION
-// ====================================
-
-function updateUserLocation(lat, lon) {
-
-    userLatitude = lat;
-
-    userLongitude = lon;
-
-    document.getElementById("latitude").value =
-        lat.toFixed(6);
-
-    document.getElementById("longitude").value =
-        lon.toFixed(6);
-
-    if (userMarker) {
-
-        userMarker.setLatLng([lat, lon]);
-
-    } else {
-
-        userMarker = L.marker([lat, lon])
-            .addTo(map)
-            .bindPopup("Your Selected Location");
-
-    }
-
-    map.setView([lat, lon], 14);
-
-}
-
-
-// ====================================
-// 6. REAL-TIME GPS LOCATION
-// ====================================
-
-function getCurrentLocation() {
-
-    if (!navigator.geolocation) {
-
-        document.getElementById("status").innerText =
-            "Geolocation is not supported by your browser.";
-
-        return;
-    }
-
-    document.getElementById("status").innerText =
-        "Detecting your current location...";
-
-    // Prevent multiple GPS watchers
-    if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-    }
-
-    watchId = navigator.geolocation.watchPosition(
-
-        function(position) {
-
-            const lat = position.coords.latitude;
-
-            const lon = position.coords.longitude;
-
-            updateUserLocation(lat, lon);
-
-            document.getElementById("status").innerText =
-                "Your current location detected successfully.";
-
-            const now = Date.now();
-
-            let shouldSearch = !lastSearchLocation;
-
-            if (lastSearchLocation) {
-
-                const moved = calculateDistance(
-                    lastSearchLocation.lat,
-                    lastSearchLocation.lon,
-                    lat,
-                    lon
-                );
-
-                shouldSearch = moved >= 0.3;
-            }
-
-            if (
-                shouldSearch &&
-                now - lastSearchTime >= 15000
-            ) {
-                searchStations();
-            }
-
-        },
-
-        function(error) {
-
-            document.getElementById("status").innerText =
-                "Location error: " + error.message;
-
-        },
-
-        {
-            enableHighAccuracy: true,
-            maximumAge: 10000,
-            timeout: 20000
+    async init() {
+        if (!("indexedDB" in window)) {
+            this.engine = "memory";
+            return this.engine;
         }
 
-    );
+        try {
+            this.db = await new Promise((resolve, reject) => {
+                const request = indexedDB.open(APP_CONFIG.dbName, APP_CONFIG.dbVersion);
 
-}
+                request.onupgradeneeded = event => {
+                    const db = event.target.result;
 
+                    if (!db.objectStoreNames.contains("stations")) {
+                        const store = db.createObjectStore("stations", { keyPath: "id" });
+                        store.createIndex("by_source", "source", { unique: false });
+                        store.createIndex("by_updatedAt", "updatedAt", { unique: false });
+                    }
 
-// ====================================
-// 7. MANUAL LOCATION
-// ====================================
+                    if (!db.objectStoreNames.contains("favorites")) {
+                        db.createObjectStore("favorites", { keyPath: "id" });
+                    }
 
-function useManualLocation() {
+                    if (!db.objectStoreNames.contains("searchHistory")) {
+                        const histStore = db.createObjectStore("searchHistory", {
+                            keyPath: "id",
+                            autoIncrement: true
+                        });
+                        histStore.createIndex("by_createdAt", "createdAt", { unique: false });
+                    }
+                };
 
-    const lat = Number(
-        document.getElementById("latitude").value
-    );
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error("IndexedDB failed to open."));
+            });
 
-    const lon = Number(
-        document.getElementById("longitude").value
-    );
-
-    if (
-        !Number.isFinite(lat) ||
-        !Number.isFinite(lon) ||
-        lat < -90 ||
-        lat > 90 ||
-        lon < -180 ||
-        lon > 180
-    ) {
-
-        alert("Please enter valid latitude and longitude.");
-
-        return;
-    }
-
-    // Stop GPS tracking when manual location is selected
-    if (watchId !== null) {
-
-        navigator.geolocation.clearWatch(watchId);
-
-        watchId = null;
-
-    }
-
-    // Cancel old location search
-    if (searchController) {
-        searchController.abort();
-    }
-
-    lastSearchLocation = null;
-
-    updateUserLocation(lat, lon);
-
-    document.getElementById("status").innerText =
-        "Manual location selected successfully.";
-
-    searchStations();
-
-}
-
-
-// ====================================
-// 8. SAMPLE LOCATION - CHENNAI
-// ====================================
-
-function loadSampleLocation() {
-
-    const chennaiLatitude = 13.0827;
-
-    const chennaiLongitude = 80.2707;
-
-    if (watchId !== null) {
-
-        navigator.geolocation.clearWatch(watchId);
-
-        watchId = null;
-
-    }
-
-    if (searchController) {
-        searchController.abort();
-    }
-
-    lastSearchLocation = null;
-
-    updateUserLocation(
-        chennaiLatitude,
-        chennaiLongitude
-    );
-
-    document.getElementById("status").innerText =
-        "Chennai sample location selected.";
-
-    searchStations();
-
-}
-
-
-// ====================================
-// 9. FETCH NEARBY STATIONS
-// ====================================
-
-async function searchStations() {
-
-    if (
-        userLatitude === null ||
-        userLongitude === null
-    ) {
-
-        document.getElementById("status").innerText =
-            "Please select your location first.";
-
-        return;
-    }
-
-    const radius = Number(
-        document.getElementById("radius").value
-    );
-
-    document.getElementById("status").innerText =
-        "Searching nearby charging stations...";
-
-    // Cancel any previous request
-    if (searchController) {
-        searchController.abort();
-    }
-
-    searchController = new AbortController();
-
-    const query = `
-        [out:json][timeout:25];
-
-        (
-            node["amenity"="charging_station"]
-            (around:${radius},${userLatitude},${userLongitude});
-
-            way["amenity"="charging_station"]
-            (around:${radius},${userLatitude},${userLongitude});
-
-            relation["amenity"="charging_station"]
-            (around:${radius},${userLatitude},${userLongitude});
-        );
-
-        out center tags;
-    `;
-
-    try {
-
-        const response = await fetch(
-            "https://overpass-api.de/api/interpreter",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type":
-                        "application/x-www-form-urlencoded"
-                },
-
-                body: "data=" + encodeURIComponent(query),
-
-                signal: searchController.signal
-            }
-        );
-
-        if (!response.ok) {
-
-            throw new Error(
-                "Unable to retrieve charging station data."
-            );
-
+            this.engine = "indexeddb";
+        } catch (err) {
+            console.warn("IndexedDB unavailable, falling back to memory storage:", err);
+            this.engine = "memory";
         }
 
-        const data = await response.json();
+        return this.engine;
+    },
 
-        // Process API response
-        stations = data.elements.map(station => {
+    _request(storeName, mode, operation) {
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(storeName, mode);
+            const store = tx.objectStore(storeName);
+            const req = operation(store);
 
-            const lat =
-                station.lat ?? station.center?.lat;
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    },
 
-            const lon =
-                station.lon ?? station.center?.lon;
+    async getAllStations() {
+        if (this.engine === "memory") {
+            return Array.from(this.memory.stations.values());
+        }
+        return this._request("stations", "readonly", store => store.getAll());
+    },
 
-            if (
-                lat === undefined ||
-                lon === undefined
-            ) {
-                return null;
-            }
+    async getStation(id) {
+        if (this.engine === "memory") {
+            return this.memory.stations.get(id) || null;
+        }
+        const record = await this._request("stations", "readonly", store => store.get(id));
+        return record || null;
+    },
 
-            const tags = station.tags || {};
+    async upsertStation(station) {
+        const now = new Date().toISOString();
+        const existing = await this.getStation(station.id);
 
-            return {
-
-                name:
-                    tags.name || "Unnamed Charging Station",
-
-                lat: lat,
-
-                lon: lon,
-
-                type: classifyStation(tags),
-
-                distance: calculateDistance(
-                    userLatitude,
-                    userLongitude,
-                    lat,
-                    lon
-                ),
-
-                operator:
-                    tags.operator || "Not specified",
-
-                address:
-                    tags["addr:street"] || "Not specified",
-
-                sockets:
-                    Object.keys(tags)
-                        .filter(key =>
-                            key.startsWith("socket:")
-                        )
-                        .map(key =>
-                            key + ": " + tags[key]
-                        )
-
-            };
-
-        }).filter(Boolean);
-
-        lastSearchLocation = {
-            lat: userLatitude,
-            lon: userLongitude
+        const record = {
+            id: station.id,
+            source: "db",
+            origin: station.origin || existing?.origin || "manual",
+            name: station.name || "Unnamed Charging Station",
+            lat: Number(station.lat),
+            lon: Number(station.lon),
+            type: station.type || "Unknown",
+            availability: station.availability || existing?.availability || "Unknown",
+            operator: station.operator || "Not specified",
+            address: station.address || "Not specified",
+            sockets: Array.isArray(station.sockets) ? station.sockets : [],
+            notes: station.notes !== undefined ? station.notes : (existing?.notes || ""),
+            createdAt: existing?.createdAt || now,
+            updatedAt: now
         };
 
-        lastSearchTime = Date.now();
+        if (this.engine === "memory") {
+            this.memory.stations.set(record.id, record);
+            return record;
+        }
 
-        displayStations();
+        await this._request("stations", "readwrite", store => store.put(record));
+        return record;
+    },
 
-    }
+    async bulkUpsertStations(stationList, preserveUserFields = true) {
+        let count = 0;
+        for (const item of stationList) {
+            const existing = await this.getStation(item.id);
+            const merged = preserveUserFields && existing
+                ? {
+                    ...item,
+                    origin: existing.origin,
+                    availability: existing.availability || "Unknown",
+                    notes: existing.notes || ""
+                }
+                : { ...item, origin: item.origin || "overpass" };
 
-    catch (error) {
+            await this.upsertStation(merged);
+            count++;
+        }
+        return count;
+    },
 
-        if (error.name === "AbortError") {
+    async deleteStation(id) {
+        if (this.engine === "memory") {
+            this.memory.stations.delete(id);
+            this.memory.favorites.delete(id);
             return;
         }
 
-        document.getElementById("status").innerText =
-            "Error: " + error.message +
-            " Please try again later.";
+        await new Promise((resolve, reject) => {
+            const tx = this.db.transaction(["stations", "favorites"], "readwrite");
+            tx.objectStore("stations").delete(id);
+            tx.objectStore("favorites").delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    },
 
-    }
+    async getFavoriteIds() {
+        if (this.engine === "memory") {
+            return new Set(this.memory.favorites);
+        }
+        const rows = await this._request("favorites", "readonly", store => store.getAll());
+        return new Set(rows.map(r => r.id));
+    },
 
-}
+    async toggleFavorite(id) {
+        const favs = await this.getFavoriteIds();
+        const isNowFav = !favs.has(id);
 
-
-// ====================================
-// 10. DISPLAY STATIONS
-// ====================================
-
-function displayStations() {
-
-    const filter =
-        document.getElementById("vehicleFilter").value;
-
-    const results =
-        document.getElementById("results");
-
-    // Remove old map markers
-    stationMarkers.forEach(marker => {
-
-        map.removeLayer(marker);
-
-    });
-
-    stationMarkers = [];
-
-    results.innerHTML = "";
-
-    let filteredStations = stations.filter(station => {
-
-        if (filter === "all") {
-            return true;
+        if (this.engine === "memory") {
+            if (isNowFav) {
+                this.memory.favorites.add(id);
+            } else {
+                this.memory.favorites.delete(id);
+            }
+            return isNowFav;
         }
 
-        if (filter === "two") {
-
-            return (
-                station.type === "Two Wheeler" ||
-                station.type === "Both"
+        if (isNowFav) {
+            await this._request("favorites", "readwrite", store =>
+                store.put({ id, createdAt: new Date().toISOString() })
             );
-
+        } else {
+            await this._request("favorites", "readwrite", store => store.delete(id));
         }
 
-        if (filter === "four") {
+        return isNowFav;
+    },
 
-            return (
-                station.type === "Four Wheeler" ||
-                station.type === "Both"
-            );
-
-        }
-
-        if (filter === "unknown") {
-
-            return station.type === "Unknown";
-
-        }
-
-        return true;
-
-    });
-
-    // Sort by nearest station
-    filteredStations.sort(
-        (a, b) => a.distance - b.distance
-    );
-
-    if (filteredStations.length === 0) {
-
-        results.innerHTML =
-            "<p>No matching charging stations found in this radius.</p>";
-
-    }
-
-    filteredStations.forEach(station => {
-
-        // Create map marker
-        const marker = L.marker([
-            station.lat,
-            station.lon
-        ]).addTo(map);
-
-        marker.bindPopup(`
-            <b>${escapeHTML(station.name)}</b><br>
-            Type: ${escapeHTML(station.type)}<br>
-            Distance: ${station.distance.toFixed(2)} KM
-        `);
-
-        stationMarkers.push(marker);
-
-        // Create station card safely
-        const card = document.createElement("div");
-
-        card.className = "station";
-
-        const heading = document.createElement("h3");
-
-        heading.textContent = station.name;
-
-        const type = document.createElement("p");
-
-        type.textContent =
-            "Vehicle Type: " + station.type;
-
-        const distance = document.createElement("p");
-
-        distance.textContent =
-            "Distance: " +
-            station.distance.toFixed(2) + " KM";
-
-        const operator = document.createElement("p");
-
-        operator.textContent =
-            "Operator: " + station.operator;
-
-        const address = document.createElement("p");
-
-        address.textContent =
-            "Address: " + station.address;
-
-        const sockets = document.createElement("p");
-
-        sockets.textContent =
-            "Sockets: " +
-            (station.sockets.join(", ") || "Not specified");
-
-        const button = document.createElement("button");
-
-        button.textContent = "View on Map";
-
-        button.onclick = function() {
-
-            map.setView(
-                [station.lat, station.lon],
-                17
-            );
-
-            marker.openPopup();
-
+    async addSearchHistory(lat, lon, label) {
+        const entry = {
+            lat: Number(lat.toFixed(5)),
+            lon: Number(lon.toFixed(5)),
+            label: label || `${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+            createdAt: Date.now()
         };
 
-        card.appendChild(heading);
+        if (this.engine === "memory") {
+            this.memory.history = this.memory.history
+                .filter(h => !(Math.abs(h.lat - entry.lat) < 0.0005 && Math.abs(h.lon - entry.lon) < 0.0005));
+            this.memory.history.unshift(entry);
+            this.memory.history = this.memory.history.slice(0, APP_CONFIG.maxSearchHistory);
+            return;
+        }
 
-        card.appendChild(type);
+        const existing = await this.getSearchHistory();
+        const duplicates = existing.filter(
+            h => Math.abs(h.lat - entry.lat) < 0.0005 && Math.abs(h.lon - entry.lon) < 0.0005
+        );
 
-        card.appendChild(distance);
+        await new Promise((resolve, reject) => {
+            const tx = this.db.transaction("searchHistory", "readwrite");
+            const store = tx.objectStore("searchHistory");
 
-        card.appendChild(operator);
+            duplicates.forEach(d => store.delete(d.id));
+            store.add(entry);
 
-        card.appendChild(address);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
 
-        card.appendChild(sockets);
+        const updated = await this.getSearchHistory();
+        if (updated.length > APP_CONFIG.maxSearchHistory) {
+            const toDelete = updated.slice(APP_CONFIG.maxSearchHistory);
+            await new Promise((resolve, reject) => {
+                const tx = this.db.transaction("searchHistory", "readwrite");
+                const store = tx.objectStore("searchHistory");
+                toDelete.forEach(item => store.delete(item.id));
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+    },
 
-        card.appendChild(button);
+    async getSearchHistory() {
+        if (this.engine === "memory") {
+            return [...this.memory.history];
+        }
+        const rows = await this._request("searchHistory", "readonly", store => store.getAll());
+        rows.sort((a, b) => b.createdAt - a.createdAt);
+        return rows;
+    },
 
-        results.appendChild(card);
+    async exportAll() {
+        const stations = await this.getAllStations();
+        const favorites = Array.from(await this.getFavoriteIds());
+        return {
+            exportedAt: new Date().toISOString(),
+            app: "EV Charging Station Finder",
+            version: APP_CONFIG.dbVersion,
+            stations,
+            favorites
+        };
+    },
 
-    });
+    async importAll(payload) {
+        if (!payload || !Array.isArray(payload.stations)) {
+            throw new Error("Invalid backup file format: missing stations array.");
+        }
 
-    document.getElementById("status").innerText =
-        filteredStations.length +
-        " charging stations found.";
+        let importedCount = 0;
+        for (const s of payload.stations) {
+            const lat = Number(s.lat);
+            const lon = Number(s.lon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                continue;
+            }
+            const id = s.id ? String(s.id) : generateLocalId();
+            await this.upsertStation({
+                id,
+                origin: s.origin || "imported",
+                name: s.name || "Unnamed Charging Station",
+                lat,
+                lon,
+                type: s.type || "Unknown",
+                availability: s.availability || "Unknown",
+                operator: s.operator || "Not specified",
+                address: s.address || "Not specified",
+                sockets: Array.isArray(s.sockets) ? s.sockets.map(String) : [],
+                notes: s.notes ? String(s.notes) : ""
+            });
+            importedCount++;
+        }
 
+        if (Array.isArray(payload.favorites)) {
+            for (const favId of payload.favorites) {
+                const id = String(favId);
+                if (this.engine === "memory") {
+                    this.memory.favorites.add(id);
+                } else {
+                    await this._request("favorites", "readwrite", store =>
+                        store.put({ id, createdAt: new Date().toISOString() })
+                    );
+                }
+            }
+        }
+
+        return importedCount;
+    },
+
+    async clearAll() {
+        if (this.engine === "memory") {
+            this.memory.stations.clear();
+            this.memory.favorites.clear();
+            this.memory.history = [];
+            return;
+        }
+
+        await new Promise((resolve, reject) => {
+            const tx = this.db.transaction(["stations", "favorites", "searchHistory"], "readwrite");
+            tx.objectStore("stations").clear();
+            tx.objectStore("favorites").clear();
+            tx.objectStore("searchHistory").clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+};
+
+// ====================================
+// 4. APPLICATION STATE
+// ====================================
+
+const state = {
+    userMarker: null,
+    stationMarkers: [],
+    userLatitude: null,
+    userLongitude: null,
+    dbStations: [],
+    liveStations: [],
+    favoriteIds: new Set(),
+    watchId: null,
+    hasCenteredGps: false,
+    lastSearchLocation: null,
+    lastSearchTime: 0,
+    searchController: null,
+    hasSearched: false,
+    pickOnMapMode: false,
+    isLoading: false
+};
+
+// ====================================
+// 5. DOM REFERENCES
+// ====================================
+
+const el = {
+    lat: document.getElementById("latitude"),
+    lon: document.getElementById("longitude"),
+    manualLocationBtn: document.getElementById("manualLocationBtn"),
+    pickOnMapBtn: document.getElementById("pickOnMapBtn"),
+    currentLocationBtn: document.getElementById("currentLocationBtn"),
+    stopGpsBtn: document.getElementById("stopGpsBtn"),
+    recenterBtn: document.getElementById("recenterBtn"),
+    sampleLocationBtn: document.getElementById("sampleLocationBtn"),
+    gpsStatusLabel: document.getElementById("gpsStatusLabel"),
+    historyRow: document.getElementById("historyRow"),
+    historyChips: document.getElementById("historyChips"),
+    vehicleFilter: document.getElementById("vehicleFilter"),
+    radius: document.getElementById("radius"),
+    textSearch: document.getElementById("textSearch"),
+    favoritesOnly: document.getElementById("favoritesOnly"),
+    searchBtn: document.getElementById("searchBtn"),
+    status: document.getElementById("status"),
+    resultsHeading: document.getElementById("resultsHeading"),
+    resultsMeta: document.getElementById("resultsMeta"),
+    results: document.getElementById("results"),
+    modal: document.getElementById("stationModal"),
+    modalTitle: document.getElementById("modalTitle"),
+    closeModalBtn: document.getElementById("closeModalBtn"),
+    cancelModalBtn: document.getElementById("cancelModalBtn"),
+    stationForm: document.getElementById("stationForm"),
+    formStationId: document.getElementById("formStationId"),
+    formName: document.getElementById("formName"),
+    formLat: document.getElementById("formLat"),
+    formLon: document.getElementById("formLon"),
+    useMapCenterBtn: document.getElementById("useMapCenterBtn"),
+    formType: document.getElementById("formType"),
+    formAvailability: document.getElementById("formAvailability"),
+    formOperator: document.getElementById("formOperator"),
+    formAddress: document.getElementById("formAddress"),
+    formSockets: document.getElementById("formSockets"),
+    formNotes: document.getElementById("formNotes")
+};
+
+// ====================================
+// 6. HELPERS
+// ====================================
+
+function generateLocalId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return "local:" + window.crypto.randomUUID();
+    }
+    return "local:" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 }
 
-
-// ====================================
-// 11. ESCAPE HTML
-// ====================================
+function setStatus(message, variant = "info") {
+    if (!el.status) return;
+    el.status.textContent = message;
+    el.status.className = "";
+    if (variant === "error") {
+        el.status.classList.add("status-error");
+    } else if (variant === "warn") {
+        el.status.classList.add("status-warn");
+    }
+}
 
 function escapeHTML(value) {
-
-    return String(value).replace(/[&<>"']/g, character => ({
-
+    return String(value).replace(/[&<>"']/g, ch => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#39;"
-
-    })[character]);
-
+    })[ch]);
 }
 
+function calculateDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) *
+        Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) ** 2;
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+}
+
+function isValidCoordinates(rawLat, rawLon) {
+    if (String(rawLat).trim() === "" || String(rawLon).trim() === "") {
+        return false;
+    }
+    const lat = Number(rawLat);
+    const lon = Number(rawLon);
+    return (
+        Number.isFinite(lat) &&
+        Number.isFinite(lon) &&
+        lat >= -90 && lat <= 90 &&
+        lon >= -180 && lon <= 180
+    );
+}
+
+function classifyStation(tags) {
+    const yesValues = new Set(["yes", "designated", "permissive", "only"]);
+    const isYes = val => yesValues.has(String(val || "").toLowerCase());
+
+    const twoWheeler =
+        isYes(tags.motorcycle) ||
+        isYes(tags.bicycle) ||
+        isYes(tags.moped) ||
+        isYes(tags.scooter);
+
+    const fourWheeler =
+        isYes(tags.motorcar) ||
+        isYes(tags.car);
+
+    if (twoWheeler && fourWheeler) return "Both";
+    if (twoWheeler) return "Two Wheeler";
+    if (fourWheeler) return "Four Wheeler";
+    return "Unknown";
+}
+
+function formatOsmAddress(tags) {
+    if (tags["addr:full"]) {
+        return tags["addr:full"];
+    }
+    const parts = [
+        [tags["addr:housenumber"], tags["addr:street"]].filter(Boolean).join(" "),
+        tags["addr:suburb"],
+        tags["addr:city"],
+        tags["addr:state"],
+        tags["addr:postcode"]
+    ].filter(Boolean);
+
+    return parts.length > 0 ? parts.join(", ") : "Not specified";
+}
+
+function formatOsmSockets(tags) {
+    return Object.keys(tags)
+        .filter(key => key.startsWith("socket:"))
+        .map(key => `${key.replace("socket:", "")}: ${tags[key]}`);
+}
+
+function availabilityBadgeClass(avail) {
+    const normalized = String(avail || "Unknown").toLowerCase();
+    if (normalized === "available") return "badge-avail-available";
+    if (normalized === "busy") return "badge-avail-busy";
+    if (normalized === "offline") return "badge-avail-offline";
+    return "badge-avail-unknown";
+}
+
+function setLoading(loading) {
+    state.isLoading = loading;
+    el.searchBtn.disabled = loading;
+    el.manualLocationBtn.disabled = loading;
+    el.sampleLocationBtn.disabled = loading;
+}
+
+// ====================================
+// 7. DATABASE REFRESH & STATS
+// ====================================
+
+async function refreshDbCache() {
+    state.dbStations = await Database.getAllStations();
+    state.favoriteIds = await Database.getFavoriteIds();
+}
+
+async function renderSearchHistory() {
+    const history = await Database.getSearchHistory();
+    el.historyChips.innerHTML = "";
+
+    if (history.length === 0) {
+        el.historyRow.hidden = true;
+        return;
+    }
+
+    el.historyRow.hidden = false;
+    history.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-chip";
+        btn.textContent = item.label;
+        btn.title = `${item.lat}, ${item.lon}`;
+        btn.addEventListener("click", () => {
+            stopGpsTracking();
+            updateUserLocation(item.lat, item.lon, true);
+            searchStations({ saveHistory: false });
+        });
+        el.historyChips.appendChild(btn);
+    });
+}
+
+// ====================================
+// 8. LOCATION & GPS
+// ====================================
+
+function updateUserLocation(lat, lon, shouldCenterMap = true) {
+    state.userLatitude = lat;
+    state.userLongitude = lon;
+
+    el.lat.value = lat.toFixed(6);
+    el.lon.value = lon.toFixed(6);
+
+    if (state.userMarker) {
+        state.userMarker.setLatLng([lat, lon]);
+    } else {
+        state.userMarker = L.marker([lat, lon], { icon: ICONS.user, zIndexOffset: 1000 })
+            .addTo(map)
+            .bindPopup("<b>Your Selected Location</b>");
+    }
+
+    if (shouldCenterMap) {
+        map.setView([lat, lon], Math.max(map.getZoom(), 13));
+    }
+
+    el.recenterBtn.hidden = false;
+}
+
+function stopGpsTracking() {
+    if (state.watchId !== null) {
+        navigator.geolocation.clearWatch(state.watchId);
+        state.watchId = null;
+    }
+    state.hasCenteredGps = false;
+    el.stopGpsBtn.hidden = true;
+    el.gpsStatusLabel.textContent = "GPS: Off";
+}
+
+function getCurrentLocation() {
+    if (!navigator.geolocation) {
+        setStatus("Geolocation is not supported by your browser.", "error");
+        return;
+    }
+
+    stopGpsTracking();
+    setStatus("Detecting your current location...");
+    el.gpsStatusLabel.textContent = "GPS: Tracking...";
+    el.stopGpsBtn.hidden = false;
+
+    state.watchId = navigator.geolocation.watchPosition(
+        position => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const firstFix = !state.hasCenteredGps;
+
+            updateUserLocation(lat, lon, firstFix);
+            state.hasCenteredGps = true;
+            el.gpsStatusLabel.textContent = `GPS: Active (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+
+            const now = Date.now();
+            let shouldSearch = !state.lastSearchLocation;
+
+            if (state.lastSearchLocation) {
+                const moved = calculateDistance(
+                    state.lastSearchLocation.lat,
+                    state.lastSearchLocation.lon,
+                    lat,
+                    lon
+                );
+                shouldSearch = moved >= APP_CONFIG.gpsMinMoveKm;
+            }
+
+            if (shouldSearch && now - state.lastSearchTime >= APP_CONFIG.gpsMinIntervalMs) {
+                searchStations({ saveHistory: firstFix, historyLabel: "My GPS Location" });
+            }
+        },
+        error => {
+            setStatus("Location error: " + error.message, "error");
+            el.gpsStatusLabel.textContent = "GPS: Error";
+        },
+        {
+            enableHighAccuracy: true,
+            maximumAge: 10000,
+            timeout: 20000
+        }
+    );
+}
+
+function useManualLocation() {
+    if (!isValidCoordinates(el.lat.value, el.lon.value)) {
+        setStatus("Please enter valid latitude (-90 to 90) and longitude (-180 to 180).", "warn");
+        return;
+    }
+
+    const lat = Number(el.lat.value);
+    const lon = Number(el.lon.value);
+
+    stopGpsTracking();
+    if (state.searchController) {
+        state.searchController.abort();
+    }
+
+    state.lastSearchLocation = null;
+    updateUserLocation(lat, lon, true);
+    setStatus("Manual location selected.");
+    searchStations({ saveHistory: true });
+}
+
+function loadSampleLocation() {
+    const [lat, lon] = APP_CONFIG.defaultCenter;
+    stopGpsTracking();
+    if (state.searchController) {
+        state.searchController.abort();
+    }
+    state.lastSearchLocation = null;
+    updateUserLocation(lat, lon, true);
+    setStatus("Chennai sample location selected.");
+    searchStations({ saveHistory: true, historyLabel: "Chennai Sample" });
+}
+
+function togglePickOnMap() {
+    state.pickOnMapMode = !state.pickOnMapMode;
+    el.pickOnMapBtn.classList.toggle("btn-active", state.pickOnMapMode);
+    el.pickOnMapBtn.textContent = state.pickOnMapMode ? "Click Map to Pick..." : "Pick on Map";
+    map.getContainer().style.cursor = state.pickOnMapMode ? "crosshair" : "";
+    if (state.pickOnMapMode) {
+        setStatus("Click anywhere on the map to set your search location.");
+    }
+}
+
+map.on("click", event => {
+    if (!state.pickOnMapMode) return;
+
+    const { lat, lng } = event.latlng;
+    togglePickOnMap();
+    stopGpsTracking();
+    state.lastSearchLocation = null;
+    updateUserLocation(lat, lng, true);
+    searchStations({ saveHistory: true, historyLabel: `Map (${lat.toFixed(3)}, ${lng.toFixed(3)})` });
+});
+
+// ====================================
+// 9. SEARCH & OVERPASS FETCH
+// ====================================
+
+async function fetchOverpassStations(lat, lon, radiusMeters, signal) {
+    const query = `
+        [out:json][timeout:25];
+        (
+            node["amenity"="charging_station"](around:${radiusMeters},${lat},${lon});
+            way["amenity"="charging_station"](around:${radiusMeters},${lat},${lon});
+            relation["amenity"="charging_station"](around:${radiusMeters},${lat},${lon});
+        );
+        out center tags;
+    `;
+
+    const response = await fetch(APP_CONFIG.overpassEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(query),
+        signal
+    });
+
+    if (!response.ok) {
+        throw new Error(`Overpass API returned HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return (data.elements || []).map(station => {
+        const sLat = station.lat ?? station.center?.lat;
+        const sLon = station.lon ?? station.center?.lon;
+        if (sLat === undefined || sLon === undefined) return null;
+
+        const tags = station.tags || {};
+
+        return {
+            id: `osm:${station.type}/${station.id}`,
+            source: "live",
+            origin: "overpass",
+            name: tags.name || "Unnamed Charging Station",
+            lat: sLat,
+            lon: sLon,
+            type: classifyStation(tags),
+            availability: "Unknown",
+            operator: tags.operator || "Not specified",
+            address: formatOsmAddress(tags),
+            sockets: formatOsmSockets(tags),
+            notes: tags.description || ""
+        };
+    }).filter(Boolean);
+}
+
+async function searchStations(options = {}) {
+    const { saveHistory = false, historyLabel = null } = options;
+    const mode = "hybrid";
+    const radius = Number(el.radius.value);
+
+    // Database-only mode can run even without a selected location
+    if (mode === "db") {
+        state.hasSearched = true;
+        await refreshDbCache();
+        if (state.userLatitude !== null && state.userLongitude !== null && saveHistory) {
+            await Database.addSearchHistory(state.userLatitude, state.userLongitude, historyLabel);
+            await renderSearchHistory();
+        }
+        displayStations();
+        return;
+    }
+
+    if (state.userLatitude === null || state.userLongitude === null) {
+        setStatus("Please select a location first (or switch to Database Only mode).", "warn");
+        return;
+    }
+
+    if (radius <= 0) {
+        setStatus("Please select a numeric radius (2–20 KM) to query Overpass API.", "warn");
+        return;
+    }
+
+    if (state.searchController) {
+        state.searchController.abort();
+    }
+    state.searchController = new AbortController();
+
+    setLoading(true);
+    setStatus("Searching charging stations...");
+
+    try {
+        const liveResults = await fetchOverpassStations(
+            state.userLatitude,
+            state.userLongitude,
+            radius,
+            state.searchController.signal
+        );
+
+        state.liveStations = liveResults;
+        state.lastSearchLocation = { lat: state.userLatitude, lon: state.userLongitude };
+        state.lastSearchTime = Date.now();
+        state.hasSearched = true;
+
+        if (saveHistory) {
+            await Database.addSearchHistory(state.userLatitude, state.userLongitude, historyLabel);
+            await renderSearchHistory();
+        }
+
+        await refreshDbCache();
+        displayStations();
+    } catch (error) {
+        if (error.name === "AbortError") {
+            return;
+        }
+        state.hasSearched = true;
+        await refreshDbCache();
+        displayStations();
+        setStatus(
+            `Live Overpass lookup failed (${error.message}). Showing database results only.`,
+            "warn"
+        );
+    } finally {
+        setLoading(false);
+    }
+}
+
+// ====================================
+// 10. MERGE, FILTER & DISPLAY
+// ====================================
+
+function getCombinedStations() {
+    const mode = "hybrid";
+    const byId = new Map();
+
+    if (mode === "db" || mode === "hybrid") {
+        state.dbStations.forEach(s => byId.set(s.id, { ...s, source: "db" }));
+    }
+
+    if (mode === "live" || mode === "hybrid") {
+        state.liveStations.forEach(s => {
+            if (mode === "live" || !byId.has(s.id)) {
+                byId.set(s.id, { ...s, source: "live" });
+            }
+        });
+    }
+
+    return Array.from(byId.values()).map(station => ({
+        ...station,
+        distance: state.userLatitude !== null && state.userLongitude !== null
+            ? calculateDistance(state.userLatitude, state.userLongitude, station.lat, station.lon)
+            : null,
+        isFavorite: state.favoriteIds.has(station.id)
+    }));
+}
+
+function clearStationMarkers() {
+    state.stationMarkers.forEach(marker => map.removeLayer(marker));
+    state.stationMarkers = [];
+}
+
+function displayStations(fitMapToResults = false) {
+    const filter = el.vehicleFilter.value;
+    const radiusMeters = Number(el.radius.value);
+    const query = el.textSearch.value.trim().toLowerCase();
+    const favOnly = el.favoritesOnly.checked;
+
+    clearStationMarkers();
+    el.results.innerHTML = "";
+
+    let list = getCombinedStations();
+
+    // Radius filter applies when user location exists and radius > 0
+    if (state.userLatitude !== null && state.userLongitude !== null && radiusMeters > 0) {
+        const radiusKm = radiusMeters / 1000;
+        list = list.filter(s => s.distance === null || s.distance <= radiusKm);
+    }
+
+    // Vehicle filter
+    list = list.filter(s => {
+        if (filter === "all") return true;
+        if (filter === "two") return s.type === "Two Wheeler" || s.type === "Both";
+        if (filter === "four") return s.type === "Four Wheeler" || s.type === "Both";
+        if (filter === "both") return s.type === "Both";
+        if (filter === "unknown") return s.type === "Unknown";
+        return true;
+    });
+
+    // Favorites filter
+    if (favOnly) {
+        list = list.filter(s => s.isFavorite);
+    }
+
+    // Text filter
+    if (query) {
+        list = list.filter(s => {
+            const haystack = [
+                s.name,
+                s.operator,
+                s.address,
+                s.type,
+                s.notes,
+                (s.sockets || []).join(" ")
+            ].join(" ").toLowerCase();
+            return haystack.includes(query);
+        });
+    }
+
+    // Sort: nearest first if location set, otherwise alphabetically
+    if (state.userLatitude !== null && state.userLongitude !== null) {
+        list.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+    } else {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    const dbCount = list.filter(s => s.source === "db").length;
+    const liveCount = list.filter(s => s.source === "live").length;
+    el.resultsMeta.textContent = list.length > 0
+        ? `${list.length} total (${dbCount} DB, ${liveCount} Live)`
+        : "";
+
+    if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = state.hasSearched || state.dbStations.length > 0
+            ? "No charging stations match the current filters."
+            : "No stations yet. Select a location to search live data, or click '+ Add Station' to save one to your database.";
+        el.results.appendChild(empty);
+    }
+
+    list.forEach(station => {
+        const icon = station.isFavorite
+            ? ICONS.fav
+            : (station.source === "db" ? ICONS.db : ICONS.live);
+
+        const marker = L.marker([station.lat, station.lon], { icon }).addTo(map);
+        const distLabel = station.distance !== null ? `${station.distance.toFixed(2)} KM` : "N/A";
+        marker.bindPopup(`
+            <b>${escapeHTML(station.name)}</b><br>
+            Source: ${station.source === "db" ? "Saved in DB" : "Live Overpass"}<br>
+            Type: ${escapeHTML(station.type)}<br>
+            Availability: ${escapeHTML(station.availability || "Unknown")}<br>
+            Distance: ${escapeHTML(distLabel)}
+        `);
+        state.stationMarkers.push(marker);
+
+        const card = createStationCard(station, marker);
+        el.results.appendChild(card);
+    });
+
+    if (fitMapToResults && state.stationMarkers.length > 0) {
+        const group = L.featureGroup(state.stationMarkers);
+        map.fitBounds(group.getBounds().pad(0.2), { maxZoom: 15 });
+    }
+
+    if (state.hasSearched) {
+        setStatus(`${list.length} charging station${list.length === 1 ? "" : "s"} shown.`);
+    }
+}
+
+function createStationCard(station, marker) {
+    const card = document.createElement("article");
+    card.className = "station";
+    if (station.source === "live") card.classList.add("source-live");
+    if (station.isFavorite) card.classList.add("is-favorite");
+
+    const top = document.createElement("div");
+    top.className = "station-top";
+
+    const heading = document.createElement("h3");
+    heading.textContent = station.isFavorite ? `★ ${station.name}` : station.name;
+
+    const badges = document.createElement("div");
+    badges.className = "badges";
+
+    const sourceBadge = document.createElement("span");
+    sourceBadge.className = `badge ${station.source === "db" ? "badge-db" : "badge-live"}`;
+    sourceBadge.textContent = station.source === "db" ? "Saved in DB" : "Live Overpass";
+    badges.appendChild(sourceBadge);
+
+    const availBadge = document.createElement("span");
+    availBadge.className = `badge ${availabilityBadgeClass(station.availability)}`;
+    availBadge.textContent = station.availability || "Unknown";
+    badges.appendChild(availBadge);
+
+    top.appendChild(heading);
+    top.appendChild(badges);
+
+    const details = [
+        `Vehicle Type: ${station.type}`,
+        station.distance !== null ? `Distance: ${station.distance.toFixed(2)} KM` : `Coordinates: ${station.lat.toFixed(5)}, ${station.lon.toFixed(5)}`,
+        `Operator: ${station.operator || "Not specified"}`,
+        `Address: ${station.address || "Not specified"}`,
+        `Sockets: ${(station.sockets && station.sockets.length > 0) ? station.sockets.join(", ") : "Not specified"}`
+    ];
+
+    if (station.notes) {
+        details.push(`Notes: ${station.notes}`);
+    }
+
+    card.appendChild(top);
+    details.forEach(text => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        card.appendChild(p);
+    });
+
+    const actions = document.createElement("div");
+    actions.className = "station-actions";
+
+    const viewBtn = document.createElement("button");
+    viewBtn.type = "button";
+    viewBtn.className = "btn-sm";
+    viewBtn.textContent = "View on Map";
+    viewBtn.addEventListener("click", () => {
+        map.setView([station.lat, station.lon], 17);
+        marker.openPopup();
+    });
+    actions.appendChild(viewBtn);
+
+    const favBtn = document.createElement("button");
+    favBtn.type = "button";
+    favBtn.className = `btn-sm ${station.isFavorite ? "btn-amber" : "btn-secondary"}`;
+    favBtn.textContent = station.isFavorite ? "★ Unfavorite" : "☆ Favorite";
+    favBtn.addEventListener("click", async () => {
+        await Database.toggleFavorite(station.id);
+        await refreshDbCache();
+        displayStations();
+    });
+    actions.appendChild(favBtn);
+
+    if (station.source === "live") {
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "btn-sm btn-blue";
+        saveBtn.textContent = "Save to DB";
+        saveBtn.addEventListener("click", async () => {
+            await Database.upsertStation({ ...station, origin: "overpass" });
+            await refreshDbCache();
+            state.hasSearched = true;
+            displayStations();
+            setStatus(`Saved "${station.name}" to your database.`);
+        });
+        actions.appendChild(saveBtn);
+    } else {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-sm btn-secondary";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => openStationModal(station));
+        actions.appendChild(editBtn);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn-sm btn-danger";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", async () => {
+            if (!confirm(`Delete "${station.name}" from your database?`)) return;
+            await Database.deleteStation(station.id);
+            await refreshDbCache();
+            displayStations();
+            setStatus(`Deleted "${station.name}" from your database.`);
+        });
+        actions.appendChild(deleteBtn);
+    }
+
+    card.appendChild(actions);
+    return card;
+}
+
+// ====================================
+// 11. ADD / EDIT STATION MODAL
+// ====================================
+
+function openStationModal(station = null) {
+    if (station) {
+        el.modalTitle.textContent = "Edit Charging Station";
+        el.formStationId.value = station.id;
+        el.formName.value = station.name || "";
+        el.formLat.value = station.lat;
+        el.formLon.value = station.lon;
+        el.formType.value = station.type || "Unknown";
+        el.formAvailability.value = station.availability || "Unknown";
+        el.formOperator.value = station.operator === "Not specified" ? "" : (station.operator || "");
+        el.formAddress.value = station.address === "Not specified" ? "" : (station.address || "");
+        el.formSockets.value = (station.sockets || []).join(", ");
+        el.formNotes.value = station.notes || "";
+    } else {
+        const center = map.getCenter();
+        el.modalTitle.textContent = "Add Charging Station";
+        el.formStationId.value = "";
+        el.formName.value = "";
+        el.formLat.value = (state.userLatitude ?? center.lat).toFixed(6);
+        el.formLon.value = (state.userLongitude ?? center.lng).toFixed(6);
+        el.formType.value = "Four Wheeler";
+        el.formAvailability.value = "Available";
+        el.formOperator.value = "";
+        el.formAddress.value = "";
+        el.formSockets.value = "";
+        el.formNotes.value = "";
+    }
+
+    el.modal.hidden = false;
+    el.formName.focus();
+}
+
+function closeStationModal() {
+    el.modal.hidden = true;
+}
+
+async function handleStationFormSubmit(event) {
+    event.preventDefault();
+
+    if (!isValidCoordinates(el.formLat.value, el.formLon.value)) {
+        alert("Please enter valid latitude (-90 to 90) and longitude (-180 to 180).");
+        return;
+    }
+
+    const name = el.formName.value.trim();
+    if (!name) {
+        alert("Station name is required.");
+        return;
+    }
+
+    const id = el.formStationId.value || generateLocalId();
+    const isEdit = Boolean(el.formStationId.value);
+    const sockets = el.formSockets.value
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+
+    const saved = await Database.upsertStation({
+        id,
+        origin: isEdit ? undefined : "manual",
+        name,
+        lat: Number(el.formLat.value),
+        lon: Number(el.formLon.value),
+        type: el.formType.value,
+        availability: el.formAvailability.value,
+        operator: el.formOperator.value.trim() || "Not specified",
+        address: el.formAddress.value.trim() || "Not specified",
+        sockets,
+        notes: el.formNotes.value.trim()
+    });
+
+    closeStationModal();
+    await refreshDbCache();
+    state.hasSearched = true;
+    displayStations();
+    map.setView([saved.lat, saved.lon], Math.max(map.getZoom(), 15));
+    setStatus(`${isEdit ? "Updated" : "Added"} "${saved.name}" in your database.`);
+}
+
+// ====================================
+// 13. EVENT BINDINGS
+// ====================================
+
+el.manualLocationBtn.addEventListener("click", useManualLocation);
+el.pickOnMapBtn.addEventListener("click", togglePickOnMap);
+el.currentLocationBtn.addEventListener("click", getCurrentLocation);
+el.stopGpsBtn.addEventListener("click", () => {
+    stopGpsTracking();
+    setStatus("GPS tracking stopped.");
+});
+el.recenterBtn.addEventListener("click", () => {
+    if (state.userLatitude !== null && state.userLongitude !== null) {
+        map.setView([state.userLatitude, state.userLongitude], 14);
+    }
+});
+el.sampleLocationBtn.addEventListener("click", loadSampleLocation);
+
+el.radius.addEventListener("change", () => {
+    if (state.userLatitude !== null && state.userLongitude !== null && Number(el.radius.value) > 0) {
+        searchStations();
+    } else {
+        displayStations();
+    }
+});
+
+el.vehicleFilter.addEventListener("change", () => displayStations());
+el.favoritesOnly.addEventListener("change", () => displayStations());
+el.textSearch.addEventListener("input", () => displayStations());
+el.searchBtn.addEventListener("click", () => searchStations({ saveHistory: true }));
+
+el.closeModalBtn.addEventListener("click", closeStationModal);
+el.cancelModalBtn.addEventListener("click", closeStationModal);
+el.modal.addEventListener("click", event => {
+    if (event.target === el.modal) closeStationModal();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !el.modal.hidden) closeStationModal();
+});
+el.useMapCenterBtn.addEventListener("click", () => {
+    const center = map.getCenter();
+    el.formLat.value = center.lat.toFixed(6);
+    el.formLon.value = center.lng.toFixed(6);
+});
+el.stationForm.addEventListener("submit", handleStationFormSubmit);
+
+// ====================================
+// 14. BOOTSTRAP
+// ====================================
+
+(async function initApp() {
+    await Database.init();
+    await refreshDbCache();
+    await renderSearchHistory();
+
+    if (state.dbStations.length > 0) {
+        state.hasSearched = true;
+        displayStations(true);
+        setStatus(`Loaded ${state.dbStations.length} saved station(s) from your local database.`);
+    } else if (Database.engine === "memory") {
+        setStatus("IndexedDB is unavailable in this browser context. Using temporary memory storage.", "warn");
+    } else {
+        displayStations();
+    }
+})();
+</script>
+
+<!-- Firebase Configuration & Email/Password Authentication -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+    getAuth,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    sendPasswordResetEmail,
+    signOut,
+    onAuthStateChanged,
+    updateProfile
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+
+// ====================================
+// YOUR FIREBASE CONFIGURATION
+// Ensure in Firebase Console (ev-finder-da298):
+//   - Build -> Authentication -> Sign-in method -> Email/Password is enabled
+//   - Build -> Realtime Database rules match your app's access requirements
+// ====================================
+const firebaseConfig = {
+    apiKey: "AIzaSyDzst1nUlPsJbPnejVk4B7FgKKmB5EgJ4A",
+    authDomain: "ev-finder-da298.firebaseapp.com",
+    databaseURL: "https://ev-finder-da298-default-rtdb.firebaseio.com",
+    projectId: "ev-finder-da298",
+    storageBucket: "ev-finder-da298.firebasestorage.app",
+    messagingSenderId: "746192782206",
+    appId: "1:746192782206:web:044c369dcf50d4d773a92f",
+    measurementId: "G-SDLHXXS655"
+};
+
+const isFirebaseConfigured = Object.values(firebaseConfig).every(
+    value => typeof value === "string" && value.trim() !== "" && !value.includes("YOUR_")
+);
+
+let firebaseApp = null;
+let auth = null;
+let firestoreDb = null;
+let realtimeDb = null;
+let analytics = null;
+
+if (isFirebaseConfigured) {
+    firebaseApp = initializeApp(firebaseConfig);
+    auth = getAuth(firebaseApp);
+    firestoreDb = getFirestore(firebaseApp);
+    realtimeDb = getDatabase(firebaseApp);
+    try {
+        analytics = getAnalytics(firebaseApp);
+    } catch (error) {
+        console.warn("Firebase Analytics unavailable:", error);
+    }
+}
+
+// Exposed so other scripts can reuse the initialized Firebase services
+window.evFirebase = {
+    app: firebaseApp,
+    auth,
+    db: firestoreDb,
+    rtdb: realtimeDb,
+    analytics,
+    isConfigured: isFirebaseConfigured
+};
+
+// ====================================
+// LOGIN PAGE CONTROLLER
+// ====================================
+const authEl = {
+    screen: document.getElementById("authScreen"),
+    appShell: document.getElementById("appShell"),
+    tabSignIn: document.getElementById("tabSignIn"),
+    tabSignUp: document.getElementById("tabSignUp"),
+    form: document.getElementById("authForm"),
+    usernameField: document.getElementById("authUsernameField"),
+    username: document.getElementById("authUsername"),
+    email: document.getElementById("authEmail"),
+    password: document.getElementById("authPassword"),
+    togglePasswordBtn: document.getElementById("togglePasswordBtn"),
+    submitBtn: document.getElementById("authSubmitBtn"),
+    message: document.getElementById("authMessage"),
+    forgotPasswordBtn: document.getElementById("forgotPasswordBtn"),
+    guestAccessBtn: document.getElementById("guestAccessBtn"),
+    userBar: document.getElementById("userBar"),
+    userEmailLabel: document.getElementById("userEmailLabel"),
+    logoutBtn: document.getElementById("logoutBtn")
+};
+
+let authMode = "signin";
+let pendingUsername = "";
+
+function getGreeting(user) {
+    const name = (user?.displayName || pendingUsername || (user?.email ? user.email.split("@")[0] : "")).trim();
+    return name ? `Welcome, ${name}!` : "Welcome!";
+}
+
+function showAuthMessage(text, type = "error") {
+    authEl.message.textContent = text;
+    authEl.message.className = `auth-message ${type}`;
+}
+
+function clearAuthMessage() {
+    authEl.message.textContent = "";
+    authEl.message.className = "auth-message auth-hidden";
+}
+
+function setAuthMode(mode) {
+    authMode = mode;
+    const isSignIn = mode === "signin";
+    authEl.tabSignIn.classList.toggle("active", isSignIn);
+    authEl.tabSignUp.classList.toggle("active", !isSignIn);
+    authEl.tabSignIn.setAttribute("aria-selected", String(isSignIn));
+    authEl.tabSignUp.setAttribute("aria-selected", String(!isSignIn));
+    authEl.submitBtn.textContent = isSignIn ? "Sign In" : "Create Account";
+    authEl.password.setAttribute("autocomplete", isSignIn ? "current-password" : "new-password");
+    authEl.usernameField.classList.toggle("auth-hidden", isSignIn);
+    authEl.username.required = !isSignIn;
+    authEl.forgotPasswordBtn.hidden = !isSignIn;
+    clearAuthMessage();
+}
+
+function showApp(userLabel) {
+    authEl.screen.classList.add("auth-hidden");
+    authEl.appShell.classList.remove("auth-hidden");
+    authEl.userEmailLabel.textContent = userLabel || "";
+    authEl.userBar.classList.toggle("auth-hidden", !userLabel);
+
+    // Ensure Leaflet recalculates tile layout after container becomes visible
+    if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
+        requestAnimationFrame(() => map.invalidateSize());
+        setTimeout(() => map.invalidateSize(), 150);
+    }
+}
+
+function showLoginScreen() {
+    authEl.appShell.classList.add("auth-hidden");
+    authEl.screen.classList.remove("auth-hidden");
+    authEl.userBar.classList.add("auth-hidden");
+    authEl.userEmailLabel.textContent = "";
+}
+
+function formatFirebaseError(error) {
+    const code = error?.code || "";
+    const messages = {
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/invalid-credential": "Incorrect email or password.",
+        "auth/user-not-found": "No account found with this email.",
+        "auth/wrong-password": "Incorrect password.",
+        "auth/email-already-in-use": "An account with this email already exists.",
+        "auth/weak-password": "Password must be at least 6 characters.",
+        "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
+        "auth/network-request-failed": "Network error. Check your internet connection.",
+        "auth/operation-not-allowed": "Enable Email/Password sign-in in Firebase Console."
+    };
+    return messages[code] || (error?.message || "Authentication failed. Please try again.");
+}
+
+function setAuthBusy(busy) {
+    authEl.submitBtn.disabled = busy;
+    authEl.forgotPasswordBtn.disabled = busy;
+    authEl.tabSignIn.disabled = busy;
+    authEl.tabSignUp.disabled = busy;
+    authEl.submitBtn.textContent = busy
+        ? (authMode === "signin" ? "Signing In..." : "Creating Account...")
+        : (authMode === "signin" ? "Sign In" : "Create Account");
+}
+
+authEl.tabSignIn.addEventListener("click", () => setAuthMode("signin"));
+authEl.tabSignUp.addEventListener("click", () => setAuthMode("signup"));
+
+authEl.togglePasswordBtn.addEventListener("click", () => {
+    const showing = authEl.password.type === "text";
+    authEl.password.type = showing ? "password" : "text";
+    authEl.togglePasswordBtn.textContent = showing ? "Show" : "Hide";
+    authEl.togglePasswordBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+});
+
+authEl.form.addEventListener("submit", async event => {
+    event.preventDefault();
+    clearAuthMessage();
+
+    const email = authEl.email.value.trim();
+    const password = authEl.password.value;
+    const username = authEl.username.value.trim();
+
+    if (authMode === "signup" && !username) {
+        showAuthMessage("Please enter a username.", "error");
+        authEl.username.focus();
+        return;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthMessage("Please enter a valid email address.", "error");
+        authEl.email.focus();
+        return;
+    }
+
+    if (password.length < 6) {
+        showAuthMessage("Password must be at least 6 characters.", "error");
+        authEl.password.focus();
+        return;
+    }
+
+    if (!isFirebaseConfigured || !auth) {
+        showAuthMessage(
+            "Firebase is not configured yet. Replace the placeholder values in firebaseConfig inside index.html.",
+            "warn"
+        );
+        return;
+    }
+
+    setAuthBusy(true);
+    try {
+        if (authMode === "signin") {
+            await signInWithEmailAndPassword(auth, email, password);
+        } else {
+            pendingUsername = username;
+            const credential = await createUserWithEmailAndPassword(auth, email, password);
+            await updateProfile(credential.user, { displayName: username });
+            if (realtimeDb) {
+                try {
+                    await set(ref(realtimeDb, `users/${credential.user.uid}`), {
+                        username,
+                        email,
+                        createdAt: new Date().toISOString()
+                    });
+                } catch (dbError) {
+                    console.warn("Could not save username to Realtime Database:", dbError);
+                }
+            }
+            showApp(getGreeting(credential.user));
+            pendingUsername = "";
+            authEl.username.value = "";
+        }
+        authEl.password.value = "";
+    } catch (error) {
+        pendingUsername = "";
+        showAuthMessage(formatFirebaseError(error), "error");
+    } finally {
+        setAuthBusy(false);
+    }
+});
+
+authEl.forgotPasswordBtn.addEventListener("click", async () => {
+    clearAuthMessage();
+    const email = authEl.email.value.trim();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthMessage("Enter your email address first, then click Forgot password.", "warn");
+        authEl.email.focus();
+        return;
+    }
+
+    if (!isFirebaseConfigured || !auth) {
+        showAuthMessage(
+            "Firebase is not configured yet. Replace the placeholder values in firebaseConfig inside index.html.",
+            "warn"
+        );
+        return;
+    }
+
+    try {
+        await sendPasswordResetEmail(auth, email);
+        showAuthMessage(`Password reset email sent to ${email}.`, "success");
+    } catch (error) {
+        showAuthMessage(formatFirebaseError(error), "error");
+    }
+});
+
+authEl.logoutBtn.addEventListener("click", async () => {
+    if (isFirebaseConfigured && auth && auth.currentUser) {
+        try {
+            await signOut(auth);
+        } catch (error) {
+            console.error("Sign out error:", error);
+        }
+    } else {
+        showLoginScreen();
+    }
+});
+
+authEl.guestAccessBtn.addEventListener("click", () => {
+    showApp("Guest (Firebase not configured)");
+});
+
+if (isFirebaseConfigured && auth) {
+    onAuthStateChanged(auth, user => {
+        if (user) {
+            showApp(getGreeting(user));
+        } else {
+            showLoginScreen();
+        }
+    });
+} else {
+    showLoginScreen();
+    authEl.guestAccessBtn.classList.remove("auth-hidden");
+    showAuthMessage(
+        "Setup required: paste your Firebase Web App config into firebaseConfig inside index.html to enable email/password login.",
+        "warn"
+    );
+}
 </script>
 
 </body>
